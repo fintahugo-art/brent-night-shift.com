@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRENT — Night Shift</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050708;color:#eee;font-family:Consolas,monospace}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;text-shadow:0 2px 4px #000}
+#top{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.panel{background:#070c0cdb;border:1px solid #64716b;padding:9px 12px;min-width:130px;font-size:12px;letter-spacing:1px}
+#powerBar{height:5px;background:#303b3b;margin-top:6px}#powerFill{height:100%;width:100%;background:#c9e5a7}
+#location{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#07100eeF;border:1px solid #d5bd78;padding:9px 16px;text-align:center;min-width:190px;font-size:12px;letter-spacing:1px}
+#location strong{display:block;color:#ffe19a;font-size:16px;margin-top:3px}
+#prompt{position:absolute;left:50%;top:59%;transform:translateX(-50%);background:#050909e8;border:1px solid #a1aaa0;padding:10px 15px;font-size:13px;opacity:0}
+#help{position:absolute;left:16px;bottom:14px;background:#070b0bd9;border:1px solid #3c4945;padding:9px 12px;color:#c4ccc5;font-size:11px;line-height:1.65}
+#guide{position:absolute;right:16px;top:78px;background:#07100eeF;border:1px solid #d6b75d;padding:10px 13px;min-width:175px;font-size:12px;color:#ffedbd}
+#guide b{color:#ffe06a;font-size:15px}
+#cameraPanel{display:none;position:absolute;right:16px;bottom:16px;width:min(310px,42vw);background:#070b0eee;border:1px solid #9da99f;padding:12px;font-size:12px}
+#cameraPanel strong{color:#ffe19a}#cameraPanel .keys{color:#c5d0c8;margin-top:8px;line-height:1.7}
+#toast{position:absolute;left:50%;top:68%;transform:translateX(-50%);background:#070b0bf0;border:1px solid #d0bc79;padding:9px 14px;opacity:0;transition:opacity .2s}
+
+/* In-game Chat Toggle & Panel */
+#inGameChatToggle{position:fixed;left:16px;bottom:104px;z-index:6;pointer-events:auto;background:#101a18ee;border:1px solid #7f948b;color:#ffe19a;padding:8px 12px;font:inherit;font-size:11px;cursor:pointer;display:none}
+#inGameChatBox{display:none;position:fixed;left:16px;bottom:142px;width:min(340px,86vw);background:#070c0cf2;border:1px solid #7f948b;padding:10px;z-index:8;pointer-events:auto;box-shadow:0 0 24px #000}
+#inGameChatLog{height:140px;overflow-y:auto;text-align:left;font-size:11px;line-height:1.5;margin-bottom:8px;padding:6px;background:#040808;border:1px solid #2d3834}
+#inGameChatForm{display:flex;gap:6px}
+#inGameChatInput{flex:1;font:inherit;font-size:11px;padding:7px;background:#080d0d;color:#fff;border:1px solid #59635f}
+#inGameChatSend{margin:0;padding:7px 12px;font-size:11px}
+
+/* Fullscreen Overlays */
+#loginOverlay{position:fixed;inset:0;z-index:15;background:radial-gradient(ellipse,#1f2826fa,#030506fc);display:flex;align-items:center;justify-content:center;padding:18px;text-align:center}
+#overlay{position:fixed;inset:0;z-index:10;background:radial-gradient(ellipse,#202725f2,#030606fa);display:none;align-items:center;justify-content:center;padding:18px;text-align:center}
+.dialog{width:min(760px,96vw);max-height:92vh;overflow:auto;background:linear-gradient(#192120,#080c0d);border:1px solid #65716e;padding:26px;box-shadow:0 0 70px #000}
+h1{font-size:clamp(38px,7vw,76px);letter-spacing:10px;margin:0;color:#e8e5d9}
+h2{color:#e34a46;letter-spacing:4px;margin:8px 0 14px}
+h3{margin:6px 0;color:#ffe19a;letter-spacing:1px}
+p{color:#c0c9c2;line-height:1.55}
+button{font:inherit;background:#632326;border:1px solid #e35c5c;color:white;padding:10px 18px;cursor:pointer;margin:6px 4px;border-radius:3px;transition:background .15s}
+button:hover{background:#8a3033}
+button:disabled{opacity:.42;cursor:not-allowed}
+.btn-secondary{background:#1d2827;border-color:#7d8c86}
+.btn-secondary:hover{background:#2c3b39}
+.btn-gold{background:#5c4514;border-color:#e8c45e;color:#fff2bd}
+.btn-gold:hover{background:#785b1b}
+.btn-green{background:#1f4d2e;border-color:#5ec97e}
+.btn-green:hover{background:#2b693f}
+.btn-tab.active{background:#8a3033;border-color:#ffe19a;color:#ffe19a}
+input,select,textarea{font:inherit;background:#080d0d;color:#fff;border:1px solid #64716b;padding:10px;border-radius:3px}
+#shop,#end,#adminPage,#multiPage,#bugsPage{display:none}
+#resetDataBtn{background:#252b2b;border-color:#a9b2ad}
+
+.owner-badge{display:inline-block;background:linear-gradient(135deg,#f5d061,#b88318);color:#140e02;font-weight:bold;font-size:10px;padding:2px 6px;border-radius:3px;letter-spacing:1px;margin-left:6px;vertical-align:middle;box-shadow:0 0 8px #d7b65f}
+.status-msg{font-size:12px;margin:8px 0;min-height:18px}
+.status-ok{color:#8cf2a3}
+.status-err{color:#ff847c}
+.status-warn{color:#ffe07d}
+
+.list-box{background:#090f0f;border:1px solid #3c4945;padding:10px;max-height:240px;overflow-y:auto;text-align:left;margin:10px 0}
+.list-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #1f2927}
+.list-row:last-child{border-bottom:none}
+.chat-log{height:180px;overflow-y:auto;background:#050909;border:1px solid #3c4945;padding:10px;text-align:left;font-size:12px;line-height:1.5;margin:10px 0}
+.chat-msg{margin-bottom:6px;word-break:break-word}
+.chat-author{color:#ffe19a;font-weight:bold}
+.tag-bug{background:#632326;color:#ffd0d0;font-size:10px;padding:2px 6px;border-radius:3px;margin-right:6px}
+.tag-idea{background:#1f4d2e;color:#c9ffd9;font-size:10px;padding:2px 6px;border-radius:3px;margin-right:6px}
+.player-bar{font-size:12px;color:#c9e5a7;margin-bottom:10px;letter-spacing:1px}
+.tab-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:10px 0}
+
+/* Win Celebration */
+#winCelebration{display:none;position:relative;overflow:hidden;height:150px;margin:0 0 14px;background:radial-gradient(circle,#263b30,#090e0d);border:1px solid #d5bd78;align-items:center;justify-content:center;gap:18px}
+#winCelebration.show{display:flex}
+.brentMini{position:relative;width:100px;height:100px;flex:0 0 100px;border-radius:48% 48% 44% 44%;background:radial-gradient(circle at 50% 40%,#806044,#39251b 72%);border:7px solid #201711;box-shadow:inset 0 -12px 0 #201711,0 0 20px #d7b65f;filter:drop-shadow(0 0 12px #d7b65f);animation:brentBob .7s infinite alternate}
+.miniEye{position:absolute;top:34px;width:13px;height:16px;border-radius:50%;background:#fff5d9;box-shadow:0 0 9px #ffdc91}
+.miniEye.left{left:23px}.miniEye.right{right:23px}
+.miniSnout{position:absolute;left:30px;top:53px;width:28px;height:18px;border-radius:50%;background:#b38b69}
+.miniMouth{position:absolute;left:34px;top:70px;width:22px;height:12px;border-radius:0 0 50% 50%;background:#080808}
+.winWords{font-size:clamp(16px,3vw,27px);color:#ffe6a0;font-weight:bold;text-shadow:0 0 12px #e7b64e;z-index:2}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-20px;width:8px;height:14px;background:#e8c45e;animation:fall 2.2s linear infinite}
+.confetti i:nth-child(3n){background:#d94b4b}.confetti i:nth-child(3n+1){background:#e9eee2}
+@keyframes fall{to{transform:translateY(190px) rotate(620deg)}}
+@keyframes brentBob{to{transform:translateY(-8px) rotate(4deg)}}
+
+.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.shop-item{border:1px solid #59635f;background:#0b1111;padding:14px;text-align:left}
+.shop-item h3{margin:0;color:#eee}.shop-item p{font-size:13px}.shop-item button{width:100%;margin:6px 0 0}
+
+/* Jumpscare */
+#jumpscare{display:none;position:fixed;inset:0;z-index:20;background:#030303;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
+#scareFace{width:min(48vw,390px);height:min(48vw,390px);position:relative;filter:drop-shadow(0 0 28px #a00);transform:scale(.15);animation:none;background:#493528;border-radius:48% 48% 43% 43%;border:12px solid #211812;box-shadow:inset 0 -22px 0 #211812}
+#scareText{font-size:clamp(25px,6vw,58px);letter-spacing:8px;color:#ff3434;text-shadow:0 0 20px red}
+#jumpscare.play{display:flex}#jumpscare.play #scareFace{animation:scare .8s cubic-bezier(.15,.85,.2,1) forwards}
+#scareFace:before,#scareFace:after{content:'';position:absolute;top:32%;width:17%;height:18%;background:#f5f0dc;border-radius:50%;box-shadow:0 0 18px #f33}
+#scareFace:before{left:22%}#scareFace:after{right:22%}
+.scare-mouth{position:absolute;left:25%;bottom:13%;width:50%;height:27%;background:#090909;border:8px solid #b6a58b;border-radius:12% 12% 48% 48%}
+.scare-nose{position:absolute;left:43%;top:52%;width:14%;height:10%;background:#090909;border-radius:50%}
+#jumpscare.play #scareText{animation:flicker .15s steps(2) 5}
+@keyframes scare{0%{transform:scale(.12) rotate(-10deg);opacity:.1}55%{transform:scale(1.35) rotate(3deg);opacity:1}100%{transform:scale(1.1);opacity:1}}
+@keyframes flicker{50%{opacity:.15}}
+
+@media(max-width:700px){
+ #top{left:7px;right:7px;top:7px}.panel{min-width:90px;padding:6px;font-size:9px}
+ #location{top:62px;font-size:10px;padding:6px 10px}#guide{top:108px;right:7px;font-size:10px}
+ #help{left:7px;bottom:7px;font-size:9px;padding:6px}#cameraPanel{right:7px;bottom:7px}
+ .shop-grid{grid-template-columns:1fr}.dialog{padding:17px}
+}
+</style>
+</head>
+<body>
+<!-- HUD -->
+<div id="hud">
+ <div id="top">
+  <div class="panel">BUILDING POWER <b id="powerText">100%</b><div id="powerBar"><div id="powerFill"></div></div></div>
+  <div class="panel" style="text-align:center">CREDITS<br><b id="moneyText">$50</b></div>
+  <div class="panel" style="text-align:right">NIGHT 1<br><b id="clock">12 AM</b></div>
+ </div>
+ <div id="location">CURRENT LOCATION<strong id="locationName">SECURITY OFFICE</strong></div>
+ <div id="guide">OBJECTIVE<br><b id="guideText">CHECK THE BUILDING</b></div>
+ <div id="prompt"></div><div id="toast"></div>
+ <div id="cameraPanel">
+  <strong id="cameraName">CAM 01 — STAGE</strong>
+  <div style="margin-top:7px">CAMERA LIGHT · BATTERY DRAINING</div>
+  <div class="keys">1 Stage · 2 Dining · 3 Kitchen<br>4 Toilets · 5 Parts & Service<br>C — Exit cameras</div>
+ </div>
+ <div id="help">WASD MOVE · MOUSE LOOK · SHIFT RUN · SPACE JUMP<br>F FLASHLIGHT · R SHUTTER · C CAMERAS · E SIT / USE<br>B SHOP · T CHAT · ESC PAUSE</div>
+</div>
+
+<!-- In-game Chat -->
+<button id="inGameChatToggle" type="button">CHAT (T)</button>
+<div id="inGameChatBox">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+  <strong style="color:#ffe19a;font-size:12px">PARTY CHAT</strong>
+  <button id="inGameChatClose" class="btn-secondary" style="margin:0;padding:2px 8px;font-size:10px" type="button">X</button>
+ </div>
+ <div id="inGameChatLog"></div>
+ <form id="inGameChatForm">
+  <input id="inGameChatInput" type="text" placeholder="Type message (e.g. Brent is moving.)" maxlength="120" autocomplete="off">
+  <button id="inGameChatSend" type="submit">SEND</button>
+ </form>
+</div>
+
+<!-- Full-Screen Login Popup (first thing player sees) -->
+<div id="loginOverlay">
+ <div class="dialog" style="width:min(520px,96vw)">
+  <div style="font-size:11px;letter-spacing:4px;color:#aab5ad">SECURITY TERMINAL ACCESS</div>
+  <h1>BRENT</h1>
+  <h2>PLAYER LOGIN</h2>
+  <p>Enter your player name to access the Night Shift. Returning players can sign back into their existing name if not banned.</p>
+  <input id="loginNameInput" type="text" maxlength="24" autocomplete="off" placeholder="Enter your username..." style="width:min(340px,92%);text-align:center;font-size:15px">
+  <div id="loginAvailMsg" class="status-msg"></div>
+  <div style="margin-top:8px">
+   <button id="loginSubmitBtn" class="btn-green">LOGIN</button>
+   <button id="ownerBadgeReqBtn" class="btn-gold">OWNER BADGE</button>
+  </div>
+  <div id="loginExtraMsg" class="status-msg"></div>
+  <p style="font-size:11px;color:#84918a;margin-top:12px">Click <b>OWNER BADGE</b> with your name entered to send an owner badge request to the Admin Panel.</p>
+ </div>
+</div>
+
+<!-- Main Overlay / Dialogs -->
+<div id="overlay">
+ <!-- MAIN MENU -->
+ <div class="dialog" id="menu">
+  <div style="font-size:12px;letter-spacing:4px;color:#aab5ad">A SURVIVAL EXPERIENCE</div>
+  <h1>BRENT</h1><h2>NIGHT SHIFT</h2>
+  <div id="menuPlayerBar" class="player-bar">LOGGED IN AS: <span id="menuPlayerName">—</span></div>
+  <p>This game is in active development. Reach the Security Office, monitor the cameras, close the shutter if Brent gets close, and survive until morning.</p>
+  <button id="soloBtn">SOLO</button>
+  <button id="multiBtn" class="btn-secondary">MULTIPLAYER</button>
+  <br>
+  <button id="menuShopBtn">PERK SHOP</button>
+  <button id="bugsBtn" class="btn-secondary">BUGS / IDEAS</button>
+  <button id="adminBtn" class="btn-secondary">ADMIN</button>
+  <button id="switchAccountBtn" class="btn-secondary">SWITCH USER</button>
+  <br>
+  <button id="futureAnimatronicBtn" disabled>PLAYER CONTROLLED ANIMATRONICS — COMING SOON</button>
+  <br>
+  <button id="resetDataBtn">RESTART ALL DATA</button>
+  <div id="resetConfirmBox" style="display:none;margin-top:10px;padding:10px;border:1px solid #d75a4d;background:#1a0c0c">
+   <p style="margin:0 0 8px;font-size:12px;color:#ffb4ae">Reset your credits and shop upgrades?</p>
+   <button id="resetConfirmYes">YES, RESET</button>
+   <button id="resetConfirmNo" class="btn-secondary">CANCEL</button>
+  </div>
+  <p id="menuNotice" class="status-msg status-warn"></p>
+  <p style="font-size:11px;color:#84918a">WASD move · Mouse look · Shift run · F flashlight · C cameras · B shop · E interact · T chat</p>
+ </div>
+
+ <!-- MULTIPLAYER LOBBY -->
+ <div class="dialog" id="multiPage">
+  <div style="font-size:12px;letter-spacing:3px;color:#aab5ad">ONLINE CO-OP TERMINAL</div>
+  <h2>MULTIPLAYER</h2>
+  <div id="multiStatusMsg" class="status-msg"></div>
+  <div class="tab-row">
+   <button id="tabInvites" class="btn-tab active">INVITATIONS</button>
+   <button id="tabCreateParty" class="btn-tab">CREATE PARTY</button>
+   <button id="tabChat" class="btn-tab">CHAT</button>
+  </div>
+
+  <!-- Invitations Tab -->
+  <div id="multiInvitesSection">
+   <p style="font-size:12px">People who have invited you to a party:</p>
+   <div id="invitesList" class="list-box"></div>
+  </div>
+
+  <!-- Create Party Tab -->
+  <div id="multiPartySection" style="display:none">
+   <p style="font-size:12px">Search all player accounts ever created and invite them to your party:</p>
+   <input id="partySearchInput" type="text" placeholder="Search player name..." style="width:min(360px,92%)">
+   <div id="partyAccountsList" class="list-box"></div>
+   <div style="margin-top:10px;text-align:left;background:#0a1110;border:1px solid #495952;padding:10px">
+    <strong style="color:#ffe19a;font-size:12px">CURRENT PARTY ROSTER:</strong>
+    <div id="partyRoster" style="margin-top:6px;font-size:12px;color:#c9e5a7"></div>
+   </div>
+   <button id="startPartyGameBtn" class="btn-green" style="margin-top:12px">START GAME WITH PARTY</button>
+  </div>
+
+  <!-- Chat Tab -->
+  <div id="multiChatSection" style="display:none">
+   <p style="font-size:12px">Chat with your party while waiting (also available in-game with <b>T</b>):</p>
+   <div id="lobbyChatLog" class="chat-log"></div>
+   <form id="lobbyChatForm" style="display:flex;gap:6px;justify-content:center">
+    <input id="lobbyChatInput" type="text" maxlength="140" placeholder="Write a message (e.g. Ready? / Brent is moving.)" style="flex:1;max-width:500px" autocomplete="off">
+    <button type="submit" style="margin:0">SEND</button>
+   </form>
+  </div>
+
+  <br><button id="multiBackBtn" class="btn-secondary">BACK TO MENU</button>
+ </div>
+
+ <!-- BUGS / IDEAS PAGE -->
+ <div class="dialog" id="bugsPage">
+  <div style="font-size:12px;letter-spacing:3px;color:#aab5ad">PLAYER FEEDBACK</div>
+  <h2>BUGS / IDEAS</h2>
+  <p>Report a bug or suggest a new feature idea. Your message will be sent directly to the Admin Panel.</p>
+  <div style="display:flex;flex-direction:column;gap:10px;align-items:center;margin:14px 0">
+   <select id="feedbackType" style="width:min(320px,92%)">
+    <option value="BUG">BUG REPORT</option>
+    <option value="IDEA">FEATURE IDEA</option>
+   </select>
+   <textarea id="feedbackText" rows="4" maxlength="400" placeholder="Describe the bug or your idea here..." style="width:min(520px,96%);resize:vertical"></textarea>
+  </div>
+  <div id="feedbackStatus" class="status-msg"></div>
+  <button id="feedbackSubmitBtn" class="btn-green">SEND TO ADMIN</button>
+  <button id="bugsBackBtn" class="btn-secondary">BACK TO MENU</button>
+ </div>
+
+ <!-- ADMIN PANEL -->
+ <div class="dialog" id="adminPage">
+  <div style="font-size:12px;letter-spacing:3px;color:#aab5ad">GAME CONTROL</div>
+  <h2>ADMIN PANEL</h2>
+  <p id="adminStatus">Enter the admin password to continue.</p>
+  <div id="adminLogin">
+   <input id="adminPassword" type="password" autocomplete="off" placeholder="Admin password" style="width:min(300px,90%)">
+   <br><button id="adminUnlock">UNLOCK</button>
+  </div>
+  <div id="adminActions" style="display:none">
+   <div class="tab-row">
+    <button id="admTabServer" class="btn-tab active">SERVER</button>
+    <button id="admTabFeedback" class="btn-tab">BUGS &amp; IDEAS</button>
+    <button id="admTabBadges" class="btn-tab">OWNER BADGES</button>
+    <button id="admTabBans" class="btn-tab">BANNED SYSTEM</button>
+   </div>
+
+   <!-- Server Control -->
+   <div id="admServerSection">
+    <p id="adminStateLabel">Checking game status...</p>
+    <button id="shutdownBtn">SHUT DOWN GAME</button>
+    <button id="turnOnBtn" class="btn-green">TURN GAME BACK ON</button>
+   </div>
+
+   <!-- Bugs & Ideas -->
+   <div id="admFeedbackSection" style="display:none">
+    <h3>SUBMITTED BUGS &amp; IDEAS</h3>
+    <div id="admFeedbackList" class="list-box"></div>
+   </div>
+
+   <!-- Owner Badges -->
+   <div id="admBadgesSection" style="display:none">
+    <h3>OWNER BADGE REQUESTS</h3>
+    <div id="admBadgesList" class="list-box"></div>
+   </div>
+
+   <!-- Banned System -->
+   <div id="admBansSection" style="display:none">
+    <h3>PLAYER ACCOUNTS &amp; BANS</h3>
+    <p style="font-size:12px">Click <b>BAN</b> to block any player who has logged in, or <b>UNBAN</b> to restore access.</p>
+    <div id="admBansList" class="list-box"></div>
+   </div>
+  </div>
+  <br><button id="adminBackBtn" class="btn-secondary">BACK TO MENU</button>
+ </div>
+
+ <!-- PERK SHOP -->
+ <div class="dialog" id="shop">
+  <div style="font-size:12px;letter-spacing:3px;color:#aab5ad">SUPPLY ROOM</div>
+  <h2>PERK SHOP</h2>
+  <p>CREDITS: <b id="shopMoney">$50</b></p>
+  <div class="shop-grid">
+   <div class="shop-item">
+    <h3 id="flashTitle">FLASHLIGHT — $200</h3>
+    <p id="flashDesc">Unlock a powerful continuous flashlight. Higher levels make its beam brighter and reach farther.</p>
+    <button id="buyFlash">BUY FLASHLIGHT</button>
+   </div>
+   <div class="shop-item">
+    <h3 id="speedTitle">FASTER WALK — $200</h3>
+    <p id="speedDesc">Upgrade your walking and running speed. Each level makes you faster.</p>
+    <button id="buySpeed">BUY FASTER WALK</button>
+   </div>
+  </div>
+  <p id="shopMessage" aria-live="polite"></p>
+  <button id="closeShop" class="btn-secondary">BACK</button>
+ </div>
+
+ <!-- END SCREEN -->
+ <div class="dialog" id="end">
+  <div id="winCelebration">
+   <div class="confetti" id="confetti"></div>
+   <div class="brentMini"><i class="miniEye left"></i><i class="miniEye right"></i><i class="miniSnout"></i><i class="miniMouth"></i></div>
+   <div class="winWords">6:00 AM — YOU MADE IT!</div>
+  </div>
+  <h1 id="endHead">SHIFT OVER</h1><h2 id="endSub">YOU DIED</h2>
+  <p id="endText">Try another shift. Night earnings are shown here.</p>
+  <button id="againBtn">TRY AGAIN</button>
+  <button id="homeBtn" class="btn-secondary">MAIN MENU</button>
+ </div>
+</div>
+
+<!-- Jumpscare -->
+<div id="jumpscare">
+ <div id="scareFace"><div class="scare-nose"></div><div class="scare-mouth"></div></div>
+ <div id="scareText">YOU DIED</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s), THREE=window.THREE;
+
+// ==========================================================
+// LOCAL ACCOUNT, BADGE, BAN, MULTIPLAYER, CHAT & FEEDBACK DB
+// ==========================================================
+const KEYS = {
+ accounts: 'brent_v10_accounts',
+ banned: 'brent_v10_banned',
+ ownerRequests: 'brent_v10_owner_requests',
+ owners: 'brent_v10_owners',
+ feedback: 'brent_v10_feedback',
+ invites: 'brent_v10_invites',
+ party: 'brent_v10_party',
+ chat: 'brent_v10_chat',
+ currentUser: 'brent_v10_current_user'
+};
+const loadJSON=(k,fallback)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v??fallback;}catch{return fallback;}};
+const saveJSON=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+
+function getAccounts(){return loadJSON(KEYS.accounts,[]);}
+function setAccounts(arr){saveJSON(KEYS.accounts,[...new Set(arr.map(x=>x.trim()).filter(Boolean))]);}
+function getBanned(){return loadJSON(KEYS.banned,[]);}
+function setBanned(arr){saveJSON(KEYS.banned,[...new Set(arr)]);}
+function getOwnerRequests(){return loadJSON(KEYS.ownerRequests,[]);}
+function setOwnerRequests(arr){saveJSON(KEYS.ownerRequests,[...new Set(arr)]);}
+function getOwners(){return loadJSON(KEYS.owners,[]);}
+function setOwners(arr){saveJSON(KEYS.owners,[...new Set(arr)]);}
+function getFeedback(){return loadJSON(KEYS.feedback,[]);}
+function setFeedback(arr){saveJSON(KEYS.feedback,arr);}
+function getInvites(){return loadJSON(KEYS.invites,[]);}
+function setInvites(arr){saveJSON(KEYS.invites,arr);}
+function getParty(){return loadJSON(KEYS.party,[]);}
+function setParty(arr){saveJSON(KEYS.party,[...new Set(arr)]);}
+function getChat(){return loadJSON(KEYS.chat,[{author:'SYSTEM',text:'Party chat ready. Stay alert — Brent is watching.',time:new Date().toLocaleTimeString()}]);}
+function setChat(arr){saveJSON(KEYS.chat,arr.slice(-100));}
+
+let currentUser = localStorage.getItem(KEYS.currentUser) || '';
+const escHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const badgeHtml=name=>getOwners().includes(name)?'<span class="owner-badge">OWNER</span>':'';
+
+function addChatMessage(author, text){
+ const clean = text.trim();
+ if(!clean) return;
+ const list = getChat();
+ list.push({author, text:clean, time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
+ setChat(list);
+ renderAllChats();
+}
+function renderAllChats(){
+ const list = getChat();
+ const html = list.map(m=>`<div class="chat-msg"><span style="color:#6c7d76">[${escHtml(m.time)}]</span> <span class="chat-author">${escHtml(m.author)}</span>${badgeHtml(m.author)}: ${escHtml(m.text)}</div>`).join('');
+ const lobby = $('#lobbyChatLog');
+ const ingame = $('#inGameChatLog');
+ if(lobby){lobby.innerHTML=html;lobby.scrollTop=lobby.scrollHeight;}
+ if(ingame){ingame.innerHTML=html;ingame.scrollTop=ingame.scrollHeight;}
+}
+function updateMenuPlayerBar(){
+ $('#menuPlayerName').innerHTML = currentUser ? escHtml(currentUser)+badgeHtml(currentUser) : '—';
+}
+
+// ==========================================================
+// LOGIN OVERLAY LOGIC
+// ==========================================================
+function checkLoginName(){
+ const name = $('#loginNameInput').value.trim();
+ const msg = $('#loginAvailMsg');
+ if(!name){msg.textContent='';msg.className='status-msg';$('#loginSubmitBtn').disabled=false;return;}
+ if(getBanned().includes(name)){
+  msg.textContent='YOU ARE BANNED — Access denied for this account.';
+  msg.className='status-msg status-err';
+  $('#loginSubmitBtn').disabled=true;
+  return;
+ }
+ const exists = getAccounts().includes(name);
+ if(exists){
+  msg.textContent='Name already registered — you can sign back in as "'+name+'".';
+  msg.className='status-msg status-warn';
+ } else {
+  msg.textContent='Name "'+name+'" is available!';
+  msg.className='status-msg status-ok';
+ }
+ $('#loginSubmitBtn').disabled=false;
+}
+$('#loginNameInput').addEventListener('input', checkLoginName);
+$('#loginSubmitBtn').onclick = () => {
+ const name = $('#loginNameInput').value.trim();
+ if(!name){$('#loginExtraMsg').textContent='Please enter a name first.';$('#loginExtraMsg').className='status-msg status-err';return;}
+ if(getBanned().includes(name)){
+  $('#loginExtraMsg').textContent='YOU ARE BANNED — This player cannot enter the game.';
+  $('#loginExtraMsg').className='status-msg status-err';
+  return;
+ }
+ const accounts = getAccounts();
+ if(!accounts.includes(name)){accounts.push(name);setAccounts(accounts);}
+ currentUser = name;
+ localStorage.setItem(KEYS.currentUser, name);
+ const party = getParty();
+ if(!party.includes(name)){party.push(name);setParty(party);}
+ updateMenuPlayerBar();
+ $('#loginOverlay').style.display='none';
+ $('#overlay').style.display='flex';
+ $('#menu').style.display='block';
+ $('#loginExtraMsg').textContent='';
+ toast('LOGGED IN AS '+name.toUpperCase());
+};
+$('#ownerBadgeReqBtn').onclick = () => {
+ const name = $('#loginNameInput').value.trim();
+ if(!name){$('#loginExtraMsg').textContent='Enter your name first to request an Owner Badge.';$('#loginExtraMsg').className='status-msg status-err';return;}
+ if(getOwners().includes(name)){
+  $('#loginExtraMsg').textContent='"'+name+'" already has the OWNER badge!';
+  $('#loginExtraMsg').className='status-msg status-ok';
+  return;
+ }
+ const reqs = getOwnerRequests();
+ if(!reqs.includes(name)){reqs.push(name);setOwnerRequests(reqs);}
+ $('#loginExtraMsg').textContent='Owner badge request sent to the Admin Panel for "'+name+'"!';
+ $('#loginExtraMsg').className='status-msg status-ok';
+};
+$('#switchAccountBtn').onclick = () => {
+ $('#overlay').style.display='none';
+ $('#loginOverlay').style.display='flex';
+ $('#loginNameInput').value = currentUser;
+ checkLoginName();
+};
+
+// ==========================================================
+// SUPABASE SERVER SHUTDOWN / ADMIN PASSWORD LOGIC (INTACT)
+// ==========================================================
+const SUPABASE_URL='https://fykfbbxakjasaaxtsxqd.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_dZZgAu2zW1kMiZLQ7gXUrA_llEabquk';
+const backendReady=()=>SUPABASE_URL.startsWith('https://')&&SUPABASE_ANON_KEY.length>20&&!!window.supabase?.createClient;
+const controlClient=backendReady()?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+let gameShutdown=false,shutdownPoll=null,adminUnlocked=false,serverCheckBusy=false;
+
+async function readShutdown(){
+ if(!controlClient)throw new Error('Online shutdown is not configured yet.');
+ const {data,error}=await controlClient.from('game_control').select('is_shutdown').eq('id',1).single();
+ if(error)throw error;gameShutdown=!!data.is_shutdown;return gameShutdown;
+}
+function showShutdownScreen(message='THIS GAME IS TEMPORARILY SHUT DOWN'){
+ state.started=false;state.paused=true;document.exitPointerLock?.();
+ $('#overlay').style.display='flex';$('#menu').style.display='block';
+ $('#shop').style.display='none';$('#end').style.display='none';$('#adminPage').style.display='none';
+ $('#multiPage').style.display='none';$('#bugsPage').style.display='none';
+ $('#soloBtn').disabled=true;$('#soloBtn').textContent='GAME SHUT DOWN';$('#menu h2').textContent='SERVER OFFLINE';
+ $('#menuNotice').textContent=message;
+}
+function showGameAvailable(){
+ $('#soloBtn').disabled=false;$('#soloBtn').textContent='SOLO';
+ $('#menu h2').textContent='NIGHT SHIFT';$('#menuNotice').textContent='';
+}
+async function refreshServerStatus(){
+ if(serverCheckBusy||!controlClient)return;serverCheckBusy=true;
+ try{
+  const down=await readShutdown();
+  if(down){
+   if(state.started||$('#overlay').style.display==='none')showShutdownScreen();
+   else{$('#soloBtn').disabled=true;$('#soloBtn').textContent='GAME SHUT DOWN';$('#menu h2').textContent='SERVER OFFLINE';$('#menuNotice').textContent='THIS GAME IS TEMPORARILY SHUT DOWN';}
+  } else if(!state.started) showGameAvailable();
+ } catch(err){
+  if(!state.started){$('#menuNotice').textContent='Offline or unable to verify server status. Solo mode may require internet.';}
+ } finally{serverCheckBusy=false;}
+}
+async function startAfterServerCheck(){
+ if(!controlClient){start();return;}
+ $('#soloBtn').disabled=true;$('#soloBtn').textContent='CHECKING SERVER...';
+ try{
+  if(await readShutdown()){showShutdownScreen();return;}
+  showGameAvailable();start();
+ }catch(err){
+  $('#menuNotice').textContent='Could not reach shutdown server — starting local shift.';
+  start();
+ }finally{if(!gameShutdown&&!state.started)$('#soloBtn').disabled=false;}
+}
+
+if(!THREE){$('#menu').innerHTML='<h1>LOAD ERROR</h1><p>Three.js could not load. Check your internet connection and refresh.</p>';return;}
+
+// ==========================================================
+// THREE.JS SCENE & MAP (INTACT)
+// ==========================================================
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x030506);scene.fog=new THREE.FogExp2(0x070b0c,.022);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,140);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+document.body.appendChild(renderer.domElement);
+
+const ambientLight=new THREE.HemisphereLight(0x7c8b91,0x17120f,.72);scene.add(ambientLight);
+const moon=new THREE.DirectionalLight(0x9aa9b2,.68);moon.position.set(-9,16,8);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
+const flashlight=new THREE.SpotLight(0xe8f0dc,0,27,Math.PI/7,.42,1.1);flashlight.castShadow=true;camera.add(flashlight);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+
+const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const floorMat=mat(0x414640),wallMat=mat(0x343b38),darkMat=mat(0x101515),wood=mat(0x34271d),metal=mat(0x59615d,.42,.65),red=mat(0x702326),cream=mat(0xb5a98c);
+const glow=new THREE.MeshStandardMaterial({color:0xffd36a,emissive:0xb96a14,emissiveIntensity:1.4});
+const colliders=[],occluderMeshes=[];
+function box(x,y,z,sx,sy,sz,material,collide=false){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);if(collide){colliders.push({x:x-sx/2,z:z-sz/2,w:sx,d:sz});occluderMeshes.push(o);}return o;}
+function floor(x,z,w,d,c=floorMat){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),c);o.rotation.x=-Math.PI/2;o.position.set(x,.005,z);o.receiveShadow=true;scene.add(o);}
+function wall(x,z,w,d){box(x,2.5,z,w,5,d,wallMat,true);}
+const roomLights=[];function pointLight(x,y,z,color=0xe7c995,intensity=1.5,dist=10){const l=new THREE.PointLight(color,intensity,dist,2);l.position.set(x,y,z);scene.add(l);roomLights.push({light:l,base:intensity,phase:Math.random()*8});return l;}
+function wallX(x,z1,z2,gapCenter=null,gapWidth=0){if(gapCenter===null){wall(x,(z1+z2)/2,.35,z2-z1);return;}const a=gapCenter-gapWidth/2,b=gapCenter+gapWidth/2;if(a>z1)wall(x,(z1+a)/2,.35,a-z1);if(z2>b)wall(x,(b+z2)/2,.35,z2-b);}
+function wallZ(z,x1,x2,gapCenter=null,gapWidth=0){if(gapCenter===null){wall((x1+x2)/2,z,x2-x1,.35);return;}const a=gapCenter-gapWidth/2,b=gapCenter+gapWidth/2;if(a>x1)wall((x1+a)/2,z,a-x1,.35);if(x2>b)wall((b+x2)/2,z,x2-b,.35);}
+
+floor(0,0,28,36);box(0,-.18,0,28,.35,36,mat(0x171d1c));
+wallX(-14,-18,18);wallX(14,-18,18);wallZ(-18,-14,14);wallZ(18,-14,14);
+wallZ(8,-6,6,0,2.8);wallX(-6,8,18);wallX(6,8,18);wallZ(18,-6,6);
+
+const officeDoor={x:0,z:8,width:2.72,height:4.25,y:4.55,targetY:4.55,speed:5.2};
+const officeDoorPanel=new THREE.Mesh(new THREE.BoxGeometry(officeDoor.width,officeDoor.height,.2),mat(0x343b3a,.62,.35));
+officeDoorPanel.position.set(officeDoor.x,officeDoor.y,officeDoor.z);officeDoorPanel.castShadow=true;officeDoorPanel.receiveShadow=true;scene.add(officeDoorPanel);occluderMeshes.push(officeDoorPanel);
+for(let y=-1.8;y<=1.8;y+=.42){const rib=new THREE.Mesh(new THREE.BoxGeometry(officeDoor.width-.12,.045,.035),metal);rib.position.set(0,y,.12);officeDoorPanel.add(rib);}
+const doorWarningLight=new THREE.PointLight(0xffad45,0,5);doorWarningLight.position.set(0,3.8,7.4);scene.add(doorWarningLight);
+const doorFrameMat=mat(0x62513a,.7);box(-1.42,2.15,8,.16,4.45,.28,doorFrameMat);box(1.42,2.15,8,.16,4.45,.28,doorFrameMat);box(0,4.52,8,2.95,.18,.28,doorFrameMat);
+
+wallX(-6,-4,8,1.5,2.5);wallX(6,-4,8,0,2.6);
+wallZ(-4,-14,-6,-10,2.5);wallX(-6,-18,-4,-10,2.5);
+wallZ(-4,6,14,10,2.5);wallX(6,-18,-4,-1,2.5);
+wallZ(4,6,14,10,2.5);wallX(6,4,18,9.5,2.5);
+wallZ(-12,-6,6,0,3.2);
+
+for(const [x,z,c] of [[0,13,0xffd79a],[0,2,0xffd79a],[-10,1,0xffc878],[10,0,0xe2d8b4],[10,11,0xffc878],[0,-8,0xffd79a],[0,-15,0xffd79a]]){box(x,4.85,z,1.8,.12,.5,cream);pointLight(x,4.3,z,c,1.9,12);}
+for(let z=-1;z<7;z+=4)for(let x=-3;x<=3;x+=3){box(x,1.05,z,1.8,.16,1.15,wood,true);for(const dx of [-.7,.7])for(const dz of [-.4,.4])box(x+dx,.48,z+dz,.12,.9,.12,metal,true);}
+box(-11,1,-.5,4,.22,1.5,metal,true);box(-11,1.5,-.5,1.5,.8,.08,darkMat);for(let i=0;i<4;i++)box(-13+i*1.25,2.1,-3.1,.9,.18,.55,wood,true);
+for(let z=-2;z<=2;z+=2){box(11,1.15,z,2,.12,1.25,cream,true);box(10,1.4,z-.45,.08,1.1,.08,metal,true);}box(7.5,1,-2.7,1.2,.18,.55,metal,true);
+box(10,1,12,5,.22,1.5,wood,true);for(let z=7;z<=15;z+=2.5)box(13,2.2,z,.5,3,.45,metal,true);for(let x of [8,10,12])box(x,2.2,14,.8,.7,.7,red,true);
+box(0,.35,-15.1,9,.7,3,wood);
+for(let i=0;i<3;i++){const depth=.62,height=.24*(i+1),z=-13.15-i*.55;const step=box(0,height/2,z,3.8,height,depth,wood);step.receiveShadow=true;}
+box(-4.35,2.4,-15,.25,4,3,red);box(4.35,2.4,-15,.25,4,3,red);box(0,4.25,-15,8.8,.35,.35,red);for(let x=-3;x<=3;x+=2)pointLight(x,4,-12,0xffd69a,1.4,7);
+box(0,1.05,15,3.8,.22,1.2,wood,true);box(0,1.8,14.55,1.15,.9,.12,metal,true);box(0,2.25,14.48,.9,.62,.06,glow,true);
+const chairMat=mat(0x252d30,.72,.28);box(-2.0,.78,13.25,1.05,.22,.95,chairMat,true);box(-2.0,1.42,13.68,.98,1.15,.2,chairMat,true);const chairPost=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.52,12),metal);chairPost.position.set(-2.0,.42,13.25);scene.add(chairPost);for(let a=0;a<5;a++){const ang=a*Math.PI*2/5;const leg=box(-2.0+Math.cos(ang)*.34,.12,13.25+Math.sin(ang)*.34,.58,.09,.12,metal,true);leg.rotation.y=-ang;}
+
+function sign(text,x,z){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const ctx=cv.getContext('2d');ctx.fillStyle='#101615';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#d7b65f';ctx.lineWidth=8;ctx.strokeRect(5,5,502,118);ctx.fillStyle='#f6e8b8';ctx.font='bold 43px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,66);const tex=new THREE.CanvasTexture(cv);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex}));sp.position.set(x,3.6,z);sp.scale.set(3.5,.88,1);scene.add(sp);}
+sign('SECURITY OFFICE',0,7.65);sign('DINING AREA',0,-3.55);sign('KITCHEN',-10,-3.5);sign('TOILETS',10,-3.5);sign('PARTS & SERVICE',10,5.1);sign('STAGE',0,-12.6);
+
+// ==========================================================
+// BRENT ANIMATRONIC OVERHAUL:
+// - Articulated legs (upper, lower, feet) with walk cycle
+// - Separate head/eye group with bright glowing eyes & light
+// - Mysterious head scanning & door-waiting behavior
+// ==========================================================
+const brent=new THREE.Group();scene.add(brent);
+const fur=mat(0x493528,.92),fur2=mat(0x79583c),black=mat(0x080909,.25),jointMat=mat(0x1f2224,.5,.7);
+const eyeGlowMat=new THREE.MeshStandardMaterial({color:0xff4444,emissive:0xff2a1a,emissiveIntensity:4.5,roughness:.1});
+
+function sphere(p,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o;}
+function cyl(p,rTop,rBot,h,m,x,y,z){const o=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBot,h,12),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;}
+
+// Torso & Shoulders
+sphere(brent,0,2.38,0,.68,.84,.52,fur);
+sphere(brent,0,1.65,.02,.52,.35,.40,fur2);
+// Articulated Arms
+const leftArm=new THREE.Group();leftArm.position.set(-.76,2.82,0);brent.add(leftArm);
+cyl(leftArm,.17,.15,.85,fur,0,-.42,0);sphere(leftArm,0,-.88,0,.16,.16,.16,jointMat);cyl(leftArm,.14,.12,.75,fur,0,-1.26,0);sphere(leftArm,0,-1.68,.06,.18,.16,.2,black);
+const rightArm=new THREE.Group();rightArm.position.set(.76,2.82,0);brent.add(rightArm);
+cyl(rightArm,.17,.15,.85,fur,0,-.42,0);sphere(rightArm,0,-.88,0,.16,.16,.16,jointMat);cyl(rightArm,.14,.12,.75,fur,0,-1.26,0);sphere(rightArm,0,-1.68,.06,.18,.16,.2,black);
+
+// Articulated Legs (upper leg -> knee -> lower leg -> foot)
+function buildLeg(xOffset){
+ const hip=new THREE.Group();hip.position.set(xOffset,1.45,0);brent.add(hip);
+ cyl(hip,.22,.19,.72,fur,0,-.36,0); // upper leg
+ sphere(hip,0,-.72,0,.17,.17,.17,jointMat); // knee joint
+ const knee=new THREE.Group();knee.position.set(0,-.72,0);hip.add(knee);
+ cyl(knee,.18,.16,.66,fur,0,-.33,0); // lower leg
+ const foot=sphere(knee,0,-.70,.16,.22,.12,.34,black); // foot
+ foot.castShadow=true;
+ return {hip,knee};
+}
+const leftLeg=buildLeg(-.32);
+const rightLeg=buildLeg(.32);
+
+// Separate Head & Glowing Eyes Group
+const brentHead=new THREE.Group();brentHead.position.set(0,3.15,.08);brent.add(brentHead);
+sphere(brentHead,0,.22,.14,.54,.44,.42,fur); // cranium
+sphere(brentHead,-.48,.58,.08,.22,.24,.18,fur); // left ear
+sphere(brentHead,.48,.58,.08,.22,.24,.18,fur); // right ear
+sphere(brentHead,0,.04,.46,.36,.21,.2,fur2); // snout
+sphere(brentHead,0,.13,.64,.14,.09,.07,black); // nose
+// Jaw
+sphere(brentHead,0,-.14,.38,.31,.10,.22,black);
+// Glowing Eyes + Subtle Eye Light
+const brentEyeGroup=new THREE.Group();brentHead.add(brentEyeGroup);
+for(const ex of [-.22,.22]){
+ sphere(brentEyeGroup,ex,.30,.46,.11,.13,.06,black);
+ sphere(brentEyeGroup,ex,.30,.52,.055,.065,.04,eyeGlowMat);
+}
+const brentEyeLight=new THREE.PointLight(0xff2a1a,2.2,6.5,2);
+brentEyeLight.position.set(0,.3,.85);
+brentEyeGroup.add(brentEyeLight);
+// Top hat
+const hat=new THREE.Mesh(new THREE.CylinderGeometry(.26,.29,.42,18),black);hat.position.set(0,.82,.12);brentHead.add(hat);
+const brim=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.07,20),black);brim.position.set(0,.62,.12);brentHead.add(brim);
+
+brent.scale.setScalar(.92);brent.position.set(0,0,-15);brent.visible=true;
+
+// Navigation graph
+const nodes=[{name:'STAGE',x:0,z:-15},{name:'MAIN HALL',x:0,z:-8},{name:'DINING AREA',x:0,z:2},{name:'KITCHEN',x:-10,z:1},{name:'TOILETS',x:10,z:0},{name:'PARTS & SERVICE',x:10,z:11},{name:'SECURITY OFFICE',x:0,z:13}];
+const links=[[0,1],[1,2],[2,3],[2,4],[4,5],[2,6],[3,5],[5,6],[1,6]];const graph=nodes.map(()=>[]);for(const [a,b] of links){graph[a].push(b);graph[b].push(a);}
+function nearestNode(x,z){let best=0,bd=1e9;nodes.forEach((n,i)=>{const d=(n.x-x)**2+(n.z-z)**2;if(d<bd){bd=d;best=i;}});return best;}
+function pathNodes(from,to){const q=[from],prev=Array(nodes.length).fill(-1);prev[from]=from;while(q.length){const n=q.shift();if(n===to)break;for(const v of graph[n])if(prev[v]===-1){prev[v]=n;q.push(v);}}if(prev[to]===-1)return [from,to];const p=[];let n=to;while(n!==from){p.unshift(n);n=prev[n];}return p;}
+
+const state={
+ stun:0,money:Number(localStorage.getItem('brentMoney')||50),
+ flashOwned:localStorage.getItem('brentFlashlight')==='1',
+ speedOwned:localStorage.getItem('brentSpeed')==='1',
+ flashLevel:Number(localStorage.getItem('brentFlashLevel')||0),
+ speedLevel:Number(localStorage.getItem('brentSpeedLevel')||0),
+ power:100,flashOn:false,started:false,paused:false,gameTime:0,reward:0,earnedThisNight:0,
+ brentActive:false,brentNode:0,brentPath:[],pathIndex:0,aiTimer:0,aiState:'patrol',
+ last:performance.now(),cameraMode:false,cameraIndex:0,cameraStunTimer:0,seated:false,
+ searchTimer:0,toastUntil:0,phase:'intro',introElapsed:0,brentSpawnAt:0,win:false,
+ blackout:false,brentTargetNode:-1,doorWaitTimer:0,walkCycle:0
+};
+const player={x:0,z:13,yaw:0,pitch:0,walk:3.2,jumpY:0,jumpVelocity:0,grounded:true};
+const keys={};
+
+function save(){localStorage.setItem('brentMoney',String(state.money));localStorage.setItem('brentFlashlight',state.flashOwned?'1':'0');localStorage.setItem('brentSpeed',state.speedOwned?'1':'0');localStorage.setItem('brentFlashLevel',String(state.flashLevel));localStorage.setItem('brentSpeedLevel',String(state.speedLevel));updateShop();}
+function updateShop(){
+ $('#moneyText').textContent='$'+state.money;$('#shopMoney').textContent='$'+state.money;
+ const flashCost=200,speedCost=200;
+ $('#flashTitle').textContent=state.flashOwned?'FLASHLIGHT UPGRADE — $200':'FLASHLIGHT — $200';
+ $('#speedTitle').textContent=state.speedOwned?'WALK SPEED UPGRADE — $200':'FASTER WALK — $200';
+ $('#flashDesc').textContent=state.flashOwned?`Beam level ${Math.min(3,state.flashLevel+1)}/3. Each upgrade makes the beam brighter and extends its reach.`:'Unlock a powerful continuous flashlight. Higher levels make its beam brighter and reach farther.';
+ $('#speedDesc').textContent=state.speedOwned?`Speed level ${Math.min(3,state.speedLevel+1)}/3. Each upgrade increases walking and running speed.`:'Unlock faster walking and running. Further upgrades make you even quicker.';
+ $('#buyFlash').textContent=state.flashOwned?(state.flashLevel>=3?'MAX LEVEL':'UPGRADE FLASHLIGHT — $200'):'BUY FLASHLIGHT — $200';
+ $('#buySpeed').textContent=state.speedOwned?(state.speedLevel>=3?'MAX LEVEL':'UPGRADE SPEED — $200'):'BUY FASTER WALK — $200';
+ $('#buyFlash').disabled=(state.flashOwned&&state.flashLevel>=2)||state.money<flashCost;
+ $('#buySpeed').disabled=(state.speedOwned&&state.speedLevel>=2)||state.money<speedCost;
+}
+function setPrompt(t){$('#prompt').textContent=t;$('#prompt').style.opacity=t?'1':'0';}
+function toast(t){$('#toast').textContent=t;$('#toast').style.opacity='1';state.toastUntil=performance.now()+2000;}
+function roomName(x,z){if(z>8)return 'SECURITY OFFICE';if(z<-12)return 'STAGE';if(z<-4)return 'MAIN HALL';if(x<-6)return 'KITCHEN';if(x>6&&z>4)return 'PARTS & SERVICE';if(x>6)return 'TOILETS';return 'DINING AREA';}
+function updateLocation(){$('#locationName').textContent=roomName(player.x,player.z);}
+function doorIsBlocking(){return officeDoor.y<3.55;}
+function collides(x,z){const r=.34;if(x<-13.55+r||x>13.55-r||z<-17.55+r||z>17.55-r)return true;for(const c of colliders){if(x+r>c.x&&x-r<c.x+c.w&&z+r>c.z&&z-r<c.z+c.d)return true;}if(doorIsBlocking()&&Math.abs(z-officeDoor.z)<.43&&x+r>-officeDoor.width/2&&x-r<officeDoor.width/2)return true;return false;}
+
+function movePlayer(dt){
+ if(state.seated){player.x=-2.0;player.z=12.85;camera.position.set(player.x,1.7+player.jumpY,player.z);return;}
+ const f=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),r=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw)),m=new THREE.Vector3();
+ if(keys.KeyW)m.add(f);if(keys.KeyS)m.sub(f);if(keys.KeyD)m.add(r);if(keys.KeyA)m.sub(r);
+ if(m.lengthSq()){m.normalize();const upgrade=state.speedOwned?1.32+state.speedLevel*.16:1;const speed=player.walk*upgrade*((keys.ShiftLeft||keys.ShiftRight)?1.12:1);const nx=player.x+m.x*speed*dt,nz=player.z+m.z*speed*dt;if(!collides(nx,player.z))player.x=nx;if(!collides(player.x,nz))player.z=nz;}
+ if(!player.grounded){player.jumpVelocity-=18*dt;player.jumpY+=player.jumpVelocity*dt;if(player.jumpY<=0){player.jumpY=0;player.jumpVelocity=0;player.grounded=true;}}
+ camera.position.y=1.7+player.jumpY;
+}
+function jumpPlayer(){if(state.started&&!state.paused&&!state.cameraMode&&player.grounded){player.grounded=false;player.jumpVelocity=6.2;}}
+function insideOffice(){return player.z>8.35&&player.z<17.65&&Math.abs(player.x)<5.65;}
+function insideOfficeAtDoor(){return player.z>officeDoor.z+0.55&&Math.abs(player.x)<3.7&&player.z<17.2;}
+
+function toggleOfficeDoor(){
+ if(!state.started||state.paused||state.cameraMode)return;
+ if(!insideOfficeAtDoor()){toast('YOU MUST BE INSIDE THE SECURITY OFFICE TO USE THE SHUTTER');return;}
+ if(officeDoor.targetY>3.5&&state.power<=2){toast('NOT ENOUGH POWER TO LOWER THE DOOR');return;}
+ const closing = officeDoor.targetY > 3.5;
+ officeDoor.targetY = closing ? 2.125 : 4.55;
+ toast(closing?'SECURITY SHUTTER LOWERING — POWER DRAINING':'SECURITY SHUTTER OPENING');
+ // If closing while Brent is near the doorway, he may linger mysteriously outside
+ if(closing && state.brentActive && Math.hypot(brent.position.x-officeDoor.x, brent.position.z-officeDoor.z)<5.5 && Math.random()<0.75){
+  state.aiState='doorWait';
+  state.doorWaitTimer=3.5+Math.random()*3.5;
+  toast('HE HEARD THE SHUTTER... HE IS WAITING OUTSIDE');
+ }
+}
+function updateOfficeDoor(dt){const diff=officeDoor.targetY-officeDoor.y;if(Math.abs(diff)>.005){officeDoor.y+=Math.sign(diff)*Math.min(Math.abs(diff),officeDoor.speed*dt);officeDoorPanel.position.y=officeDoor.y;}doorWarningLight.intensity=doorIsBlocking()?1.25:0;}
+
+function setBrentRoute(target){const from=nearestNode(brent.position.x,brent.position.z),to=target;state.brentPath=pathNodes(from,to);state.pathIndex=0;state.brentNode=from;}
+function choosePatrol(){const opts=graph[state.brentNode].filter(n=>n!==state.brentPath[state.pathIndex-1]);const target=opts[Math.floor(Math.random()*opts.length)]??((state.brentNode+1)%nodes.length);setBrentRoute(target);state.aiState='patrol';}
+function spawnBrent(){if(state.brentActive)return;state.brentActive=true;brent.visible=true;const start=0;brent.position.set(nodes[start].x,0,nodes[start].z);state.brentNode=start;state.aiState=state.blackout?'blackout':'patrol';if(state.blackout){state.brentTargetNode=nearestNode(player.x,player.z);setBrentRoute(state.brentTargetNode);}else choosePatrol();toast('MOVEMENT DETECTED — CHECK THE CAMERAS');}
+
+function turnBrentToward(dx,dz,dt){
+ if(Math.hypot(dx,dz)<.001)return;
+ const target=Math.atan2(dx,dz);let current=brent.rotation.y;
+ const diff=Math.atan2(Math.sin(target-current),Math.cos(target-current));
+ brent.rotation.y=current+diff*Math.min(1,dt*3.8);
+}
+
+// Mysterious head scanning and realistic leg animation
+function animateBrentLimbs(isMoving, speed, dt){
+ // Subtle eye glow pulse
+ brentEyeLight.intensity = 1.9 + Math.sin(state.gameTime*4.2)*0.55;
+ // Head scans left & right mysteriously
+ brent.userData.headTimer = (brent.userData.headTimer || 0) - dt;
+ if(brent.userData.headTimer <= 0){
+  brent.userData.headTimer = 1.6 + Math.random()*2.4;
+  brent.userData.targetHeadYaw = (Math.random()-0.5)*1.15;
+  brent.userData.targetHeadTilt = (Math.random()-0.5)*0.22;
+ }
+ const ty = brent.userData.targetHeadYaw || 0;
+ const tt = brent.userData.targetHeadTilt || 0;
+ brentHead.rotation.y += (ty - brentHead.rotation.y) * Math.min(1, dt*2.5);
+ brentHead.rotation.z += (tt - brentHead.rotation.z) * Math.min(1, dt*2.0);
+
+ if(isMoving){
+  state.walkCycle += dt * (speed * 2.6);
+  const swing = Math.sin(state.walkCycle) * 0.48;
+  const kneeBendL = Math.max(0, Math.sin(state.walkCycle + 1.2)) * 0.55;
+  const kneeBendR = Math.max(0, Math.sin(state.walkCycle + Math.PI + 1.2)) * 0.55;
+  leftLeg.hip.rotation.x = swing;
+  rightLeg.hip.rotation.x = -swing;
+  leftLeg.knee.rotation.x = kneeBendL;
+  rightLeg.knee.rotation.x = kneeBendR;
+  leftArm.rotation.x = -swing * 0.55;
+  rightArm.rotation.x = swing * 0.55;
+  brent.position.y = Math.abs(Math.sin(state.walkCycle)) * 0.06;
+ } else {
+  // Settle smoothly into eerie standing pose
+  const damp = Math.min(1, dt*6);
+  leftLeg.hip.rotation.x *= (1-damp);
+  rightLeg.hip.rotation.x *= (1-damp);
+  leftLeg.knee.rotation.x *= (1-damp);
+  rightLeg.knee.rotation.x *= (1-damp);
+  leftArm.rotation.x *= (1-damp);
+  rightArm.rotation.x *= (1-damp);
+  brent.position.y = Math.sin(state.gameTime*1.8) * 0.015;
+ }
+}
+
+function scanBrent(dt){
+ brent.userData.scanTimer=(brent.userData.scanTimer||0)-dt;
+ if(brent.userData.scanTimer<=0){brent.userData.scanTimer=2.0+Math.random()*2.8;brent.userData.scanYaw=(Math.random()-.5)*1.9;}
+ const target=brent.userData.scanYaw||0,current=brent.rotation.y;
+ const diff=Math.atan2(Math.sin(target-current),Math.cos(target-current));
+ brent.rotation.y=current+diff*Math.min(1,dt*1.2);
+}
+
+function moveBrent(dt){
+ const dist=Math.hypot(player.x-brent.position.x,player.z-brent.position.z);
+ if(state.brentActive&&dist<1.25&&!doorIsBlocking()){fail();return;}
+ if(!state.brentActive){animateBrentLimbs(false,0,dt);return;}
+ if(state.stun>0&&!state.blackout){state.stun=Math.max(0,state.stun-dt);animateBrentLimbs(false,0,dt);return;}
+
+ // Door wait state: stands outside closed shutter staring mysteriously
+ if(state.aiState==='doorWait'){
+  state.doorWaitTimer-=dt;
+  turnBrentToward(officeDoor.x-brent.position.x,officeDoor.z-brent.position.z,dt);
+  animateBrentLimbs(false,0,dt);
+  if(!doorIsBlocking() && Math.hypot(brent.position.x-player.x,brent.position.z-player.z)<4.5){
+   state.aiState='search';
+  } else if(state.doorWaitTimer<=0){
+   choosePatrol();
+   toast('BRENT LEFT THE DOORWAY...');
+  }
+  return;
+ }
+
+ let isMoving=false, moveSpeed=1.65;
+ if(state.blackout){
+  moveSpeed=2.9;
+  const targetNode=nearestNode(player.x,player.z);
+  if(state.brentTargetNode!==targetNode){setBrentRoute(targetNode);state.brentTargetNode=targetNode;}
+  if(state.pathIndex<state.brentPath.length){
+   const n=nodes[state.brentPath[state.pathIndex]],v=new THREE.Vector3(n.x-brent.position.x,0,n.z-brent.position.z),d=v.length();
+   if(d>.3){v.normalize();brent.position.addScaledVector(v,Math.min(d,moveSpeed*dt));isMoving=true;turnBrentToward(v.x,v.z,dt);}
+   else{state.brentNode=state.brentPath[state.pathIndex++];}
+  } else {
+   const dx=player.x-brent.position.x,dz=player.z-brent.position.z,len=Math.hypot(dx,dz);
+   if(len>.2){const nx=brent.position.x+dx/len*moveSpeed*dt,nz=brent.position.z+dz/len*moveSpeed*dt;if(!collides(nx,brent.position.z))brent.position.x=nx;if(!collides(brent.position.x,nz))brent.position.z=nz;isMoving=true;turnBrentToward(dx,dz,dt);}
+  }
+  animateBrentLimbs(isMoving,moveSpeed,dt);
+  if(Math.hypot(player.x-brent.position.x,player.z-brent.position.z)<1.25)fail();
+  return;
+ }
+
+ if(state.aiState==='patrol'&&dist<5.5){state.aiState='search';state.searchTimer=4.5+Math.random()*2.5;setBrentRoute(nearestNode(player.x,player.z));}
+ if(state.aiState==='search'){state.searchTimer-=dt;if(state.searchTimer<=0){choosePatrol();state.searchTimer=0;}}
+
+ let target;
+ if(state.pathIndex<state.brentPath.length){const n=nodes[state.brentPath[state.pathIndex]];target=new THREE.Vector3(n.x,0,n.z);}
+ else{target=new THREE.Vector3(nodes[state.brentNode].x,0,nodes[state.brentNode].z);}
+ const v=new THREE.Vector3(target.x-brent.position.x,0,target.z-brent.position.z),d=v.length();
+ if(d>.28){
+  v.normalize();
+  moveSpeed=state.aiState==='search'?2.15:1.55;
+  brent.position.addScaledVector(v,Math.min(d,moveSpeed*dt));
+  turnBrentToward(v.x,v.z,dt);
+  isMoving=true;
+ } else if(state.pathIndex<state.brentPath.length){
+  state.brentNode=state.brentPath[state.pathIndex++];
+  if(state.pathIndex>=state.brentPath.length)choosePatrol();
+ } else if(state.aiState==='patrol'){
+  scanBrent(dt);
+ }
+ animateBrentLimbs(isMoving,moveSpeed,dt);
+}
+
+function updateBrentOcclusion(){
+ if(!state.started||state.cameraMode){brent.visible=true;return;}
+ const target=brent.position.clone().add(new THREE.Vector3(0,2.1,0));const origin=camera.position.clone();const delta=target.clone().sub(origin);const distance=delta.length();if(distance<.01){brent.visible=true;return;}
+ const ray=new THREE.Raycaster(origin,delta.normalize(),0,distance);const hits=ray.intersectObjects(occluderMeshes,false);
+ brent.visible=!(hits.length&&hits[0].distance<distance-.25);
+}
+function updateObjective(){$('#guideText').textContent=state.cameraMode?'WATCH CAMERAS':(state.phase==='intro'?'GO TO THE SECURITY OFFICE':'SURVIVE UNTIL 6 AM');}
+function flashPower(){return 78+state.flashLevel*30;}
+function flashRange(){return 27+state.flashLevel*7;}
+function toggleFlash(){if(!state.started||state.paused||state.cameraMode)return;if(!state.flashOwned){toast('FLASHLIGHT LOCKED — BUY IT IN THE SHOP (B)');return;}if(state.power<=0){toast('FLASHLIGHT BATTERY EMPTY');return;}state.flashOn=!state.flashOn;flashlight.distance=flashRange();flashlight.intensity=state.flashOn?flashPower():0;toast(state.flashOn?'FLASHLIGHT ON':'FLASHLIGHT OFF');}
+function fail(){if(!state.started)return;state.started=false;state.paused=true;state.flashOn=false;flashlight.intensity=0;$('#inGameChatToggle').style.display='none';$('#inGameChatBox').style.display='none';document.exitPointerLock?.();$('#jumpscare').classList.add('play');setTimeout(()=>{$('#jumpscare').classList.remove('play');$('#overlay').style.display='flex';$('#menu').style.display='none';$('#shop').style.display='none';$('#end').style.display='block';$('#endHead').textContent='SHIFT OVER';$('#endSub').textContent='YOU DIED';$('#endText').textContent='Your shift has ended. Night earnings: $'+state.earnedThisNight+'. Total credits: $'+state.money+'.';},1150);}
+
+const cameraLamp=new THREE.PointLight(0xb9d9ff,0,11,1.8);scene.add(cameraLamp);
+const cctv=[{name:'CAM 01 — STAGE',x:0,z:-10,y:4.2,look:[0,1,-15]},{name:'CAM 02 — DINING',x:-4,z:5,y:4.1,look:[0,1,1]},{name:'CAM 03 — KITCHEN',x:-12,z:5,y:4,look:[-10,1,0]},{name:'CAM 04 — TOILETS',x:12,z:3,y:4,look:[10,1,-1]},{name:'CAM 05 — PARTS & SERVICE',x:12,z:16,y:4.2,look:[10,1,10]}];
+function setCameraMode(on){state.cameraMode=on;$('#cameraPanel').style.display=on?'block':'none';cameraLamp.intensity=on?2.25:0;if(on){document.exitPointerLock?.();state.paused=false;toast('CAMERAS ACTIVE — BATTERY DRAINING');}else if(state.started){cameraLamp.intensity=0;renderer.domElement.requestPointerLock?.();}updateCameraFeed();}
+function cameraCheckForBrent(){if(!state.brentActive||state.blackout)return;const c=cctv[state.cameraIndex],dx=brent.position.x-c.x,dz=brent.position.z-c.z,dist=Math.hypot(dx,dz);const fx=c.look[0]-c.x,fz=c.look[2]-c.z,fl=Math.hypot(fx,fz)||1,dot=(dx*fx+dz*fz)/(Math.max(dist,.001)*fl);if(dist<17&&dot>.22&&Math.random()<.55){state.stun=Math.max(state.stun,2.4);toast('CAMERA CAUGHT BRENT — HE MAY HOLD POSITION');}}
+function updateCameraFeed(){const c=cctv[state.cameraIndex];$('#cameraName').textContent=c.name;camera.position.set(c.x,c.y,c.z);camera.lookAt(...c.look);cameraLamp.position.set(c.x,c.y-.25,c.z);cameraLamp.intensity=state.cameraMode?2.25:0;brent.visible=true;cameraCheckForBrent();}
+
+function start(){
+ state.started=true;state.paused=false;state.cameraMode=false;state.seated=false;cameraLamp.intensity=0;
+ state.gameTime=0;state.introElapsed=0;state.phase='intro';state.brentSpawnAt=8+Math.random()*4;
+ state.reward=0;state.earnedThisNight=0;state.power=100;state.flashOn=false;flashlight.intensity=0;
+ state.brentActive=false;state.brentPath=[];state.aiTimer=0;state.blackout=false;state.brentTargetNode=-1;
+ state.doorWaitTimer=0;
+ ambientLight.intensity=.72;moon.intensity=.68;glow.emissiveIntensity=1.4;roomLights.forEach(o=>o.light.intensity=o.base);doorWarningLight.intensity=0;
+ brent.visible=true;brent.position.set(0,0,-15);
+ player.x=0;player.z=2;player.yaw=Math.PI;player.pitch=0;player.jumpY=0;player.jumpVelocity=0;player.grounded=true;
+ camera.position.set(0,1.7,2);
+ $('#clock').textContent='11 PM';$('#guideText').textContent='GO TO THE SECURITY OFFICE';
+ $('#winCelebration').classList.remove('show');$('#overlay').style.display='none';$('#cameraPanel').style.display='none';
+ $('#inGameChatToggle').style.display='block';
+ renderer.domElement.requestPointerLock?.();
+ toast('11 PM — GET TO THE SECURITY OFFICE');
+}
+
+function openShop(){state.paused=true;document.exitPointerLock?.();$('#overlay').style.display='flex';$('#menu').style.display='none';$('#end').style.display='none';$('#shop').style.display='block';$('#shopMessage').textContent='';updateShop();}
+function closeShop(){$('#shop').style.display='none';if(state.started){$('#overlay').style.display='none';state.paused=false;renderer.domElement.requestPointerLock?.();}else{$('#menu').style.display='block';$('#overlay').style.display='flex';}}
+function buy(which){
+ if(which==='flash'&&state.money>=200&&(!state.flashOwned||state.flashLevel<3)){
+  state.money-=200;if(!state.flashOwned){state.flashOwned=true;$('#shopMessage').textContent='FLASHLIGHT PURCHASED! Press F to use it.';}
+  else{state.flashLevel++;if(state.flashOn){flashlight.intensity=flashPower();flashlight.distance=flashRange();}$('#shopMessage').textContent='FLASHLIGHT UPGRADED TO LEVEL '+(state.flashLevel+1)+'!';}
+ }else if(which==='speed'&&state.money>=200&&(!state.speedOwned||state.speedLevel<3)){
+  state.money-=200;if(!state.speedOwned){state.speedOwned=true;$('#shopMessage').textContent='FASTER WALK PURCHASED!';}
+  else{state.speedLevel++;$('#shopMessage').textContent='WALK SPEED UPGRADED TO LEVEL '+(state.speedLevel+1)+'!';}
+ }else{$('#shopMessage').textContent='Not enough credits, or this upgrade is already at maximum level.';}
+ save();
+}
+
+function update(dt){
+ if(!state.started||state.paused)return;
+ if(state.phase==='intro'){state.introElapsed+=dt;if(player.z>8){state.phase='night';state.gameTime=0;toast('12 AM — NIGHT SHIFT STARTED');}else if(state.introElapsed>=15){state.phase='night';state.gameTime=0;toast('12 AM — SHIFT STARTED AUTOMATICALLY.');}}
+ else{state.gameTime+=dt;}
+ state.reward+=dt;if(state.reward>=12){const pay=Math.floor(state.reward/12)*5;state.reward%=12;state.money+=pay;state.earnedThisNight+=pay;save();toast('SURVIVAL BONUS +$'+pay);}
+ if(state.phase==='night'&&state.gameTime>=60){
+  state.started=false;state.paused=true;state.win=true;$('#inGameChatToggle').style.display='none';$('#inGameChatBox').style.display='none';
+  document.exitPointerLock?.();$('#overlay').style.display='flex';$('#menu').style.display='none';$('#shop').style.display='none';$('#end').style.display='block';
+  $('#endHead').textContent='6 AM';$('#endSub').textContent='YOU SURVIVED';
+  $('#endText').textContent='You made it through the shift! Night earnings: $'+state.earnedThisNight+'. Total credits: $'+state.money+'.';
+  $('#winCelebration').classList.add('show');const cf=$('#confetti');cf.innerHTML='';
+  for(let i=0;i<42;i++){const bit=document.createElement('i');bit.style.left=(Math.random()*100)+'%';bit.style.animationDelay=(Math.random()*1.8)+'s';bit.style.animationDuration=(1.5+Math.random()*1.5)+'s';cf.appendChild(bit);}
+  return;
+ }
+ const passiveDrain=state.phase==='night'?0.1667:0,doorDrain=doorIsBlocking()?2.0:0,flashDrain=state.flashOn?(4.5+state.flashLevel*.75):0,cameraDrain=state.cameraMode?1.15:0;
+ const totalDrain=passiveDrain+doorDrain+flashDrain+cameraDrain;
+ if(totalDrain>0)state.power=Math.max(0,state.power-dt*totalDrain);
+ if(state.power<=0&&!state.blackout){
+  if(state.cameraMode){state.cameraMode=false;$('#cameraPanel').style.display='none';cameraLamp.intensity=0;}
+  state.blackout=true;state.flashOn=false;flashlight.intensity=0;ambientLight.intensity=0;moon.intensity=0;
+  roomLights.forEach(o=>o.light.intensity=0);doorWarningLight.intensity=0;glow.emissiveIntensity=0;
+  officeDoor.targetY=4.55;state.aiState='blackout';state.brentTargetNode=-1;
+  if(state.brentActive){setBrentRoute(nearestNode(player.x,player.z));state.brentTargetNode=nearestNode(player.x,player.z);}
+  toast('TOTAL POWER FAILURE — ALL LIGHTS OUT');
+ }
+ if(!state.blackout&&totalDrain===0)state.power=Math.min(100,state.power+dt*.42);
+ $('#powerText').textContent=Math.ceil(state.power)+'%';$('#powerFill').style.width=state.power+'%';
+ if(state.cameraMode)$('#cameraName').textContent=cctv[state.cameraIndex].name+' · POWER '+Math.ceil(state.power)+'%';
+ $('#powerFill').style.background=state.power<20?'#d75a4d':'#c9e5a7';
+ if(state.phase==='intro')$('#clock').textContent='11 PM';else{const hour=Math.floor(state.gameTime/7.5);$('#clock').textContent=hour===0?'12 AM':hour+' AM';}
+ updateOfficeDoor(dt);
+ if(!state.cameraMode){
+  movePlayer(dt);camera.position.set(player.x,1.7+player.jumpY,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+  updateLocation();updateObjective();
+  if(state.seated)setPrompt('E — STAND UP');
+  else if(Math.hypot(player.x+1.55,player.z-13.25)<1.15)setPrompt('E — SIT IN OFFICE CHAIR');
+  else if(insideOfficeAtDoor())setPrompt('R — '+(officeDoor.targetY<3.5?'RAISE':'LOWER')+' SECURITY SHUTTER');
+  else setPrompt('');
+ }
+ moveBrent(dt);updateBrentOcclusion();
+ if(state.flashOn&&state.brentActive){const to=new THREE.Vector3().subVectors(brent.position,camera.position).normalize();const facing=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);if(camera.position.distanceTo(brent.position)<flashRange()&&facing.dot(to)>.94)state.stun=1.6;}
+ if(state.phase==='night'&&!state.brentActive&&state.gameTime>=state.brentSpawnAt)spawnBrent();
+ for(const item of roomLights){const flicker=Math.random()<.008?.18:1;item.light.intensity=item.base*flicker*(.94+.06*Math.sin(state.gameTime*2.1+item.phase));}
+ if(performance.now()>state.toastUntil)$('#toast').style.opacity='0';
+}
+function loop(now){const dt=Math.min((now-state.last)/1000,.05);state.last=now;update(dt);if(state.cameraMode){const c=cctv[state.cameraIndex];camera.position.set(c.x,c.y,c.z);camera.lookAt(...c.look);}renderer.render(scene,camera);requestAnimationFrame(loop);}
+
+// ==========================================================
+// MULTIPLAYER UI & LOGIC
+// ==========================================================
+function renderInvites(){
+ const invites = getInvites().filter(i=>i.to===currentUser);
+ const box = $('#invitesList');
+ if(!invites.length){box.innerHTML='<p style="font-size:12px;color:#84918a">No invitations yet.</p>';return;}
+ box.innerHTML = invites.map((inv,idx)=>`
+  <div class="list-row">
+   <span>From: <b>${escHtml(inv.from)}</b>${badgeHtml(inv.from)}</span>
+   <div>
+    <button class="btn-green" data-accept="${idx}" style="margin:0 4px;padding:6px 12px;font-size:11px">ACCEPT</button>
+    <button data-decline="${idx}" style="margin:0;padding:6px 12px;font-size:11px">DECLINE</button>
+   </div>
+  </div>`).join('');
+ box.querySelectorAll('[data-accept]').forEach(btn=>btn.onclick=()=>{
+  const inv = invites[Number(btn.dataset.accept)];
+  const p = getParty();if(!p.includes(inv.from))p.push(inv.from);if(!p.includes(currentUser))p.push(currentUser);setParty(p);
+  setInvites(getInvites().filter(x=>!(x.from===inv.from&&x.to===inv.to)));
+  addChatMessage('SYSTEM', currentUser+' joined '+inv.from+"'s party.");
+  renderInvites();renderPartyTab();
+ });
+ box.querySelectorAll('[data-decline]').forEach(btn=>btn.onclick=()=>{
+  const inv = invites[Number(btn.dataset.decline)];
+  setInvites(getInvites().filter(x=>!(x.from===inv.from&&x.to===inv.to)));
+  renderInvites();
+ });
+}
+function renderPartyTab(){
+ const q = ($('#partySearchInput').value||'').toLowerCase().trim();
+ const all = getAccounts().filter(a=>a!==currentUser && (!q || a.toLowerCase().includes(q)));
+ const list = $('#partyAccountsList');
+ if(!all.length){list.innerHTML='<p style="font-size:12px;color:#84918a">No other player accounts found.</p>';}
+ else {
+  list.innerHTML = all.map(name=>`
+   <div class="list-row">
+    <span>${escHtml(name)}${badgeHtml(name)}</span>
+    <button class="btn-secondary" data-invite="${escHtml(name)}" style="margin:0;padding:6px 12px;font-size:11px">INVITE</button>
+   </div>`).join('');
+  list.querySelectorAll('[data-invite]').forEach(btn=>btn.onclick=()=>{
+   const to = btn.dataset.invite;
+   const invs = getInvites();
+   if(!invs.some(x=>x.from===currentUser&&x.to===to)){invs.push({from:currentUser,to});setInvites(invs);}
+   $('#multiStatusMsg').textContent='Invite sent to "'+to+'"!';
+   $('#multiStatusMsg').className='status-msg status-ok';
+  });
+ }
+ const roster = getParty();
+ $('#partyRoster').innerHTML = roster.length ? roster.map(n=>escHtml(n)+badgeHtml(n)).join(' · ') : escHtml(currentUser)+badgeHtml(currentUser);
+}
+$('#partySearchInput').addEventListener('input', renderPartyTab);
+
+function switchMultiTab(tab){
+ $('#tabInvites').classList.toggle('active', tab==='invites');
+ $('#tabCreateParty').classList.toggle('active', tab==='party');
+ $('#tabChat').classList.toggle('active', tab==='chat');
+ $('#multiInvitesSection').style.display = tab==='invites'?'block':'none';
+ $('#multiPartySection').style.display = tab==='party'?'block':'none';
+ $('#multiChatSection').style.display = tab==='chat'?'block':'none';
+ if(tab==='invites')renderInvites();
+ if(tab==='party')renderPartyTab();
+ if(tab==='chat')renderAllChats();
+}
+$('#tabInvites').onclick=()=>switchMultiTab('invites');
+$('#tabCreateParty').onclick=()=>switchMultiTab('party');
+$('#tabChat').onclick=()=>switchMultiTab('chat');
+
+$('#multiBtn').onclick=()=>{
+ if(!navigator.onLine){
+  $('#menuNotice').textContent='Wi-Fi / Internet connection required for Multiplayer!';
+  $('#menuNotice').className='status-msg status-err';
+  return;
+ }
+ $('#menuNotice').textContent='';
+ $('#menu').style.display='none';
+ $('#multiPage').style.display='block';
+ $('#overlay').style.display='flex';
+ $('#multiStatusMsg').textContent='Online connection verified (Wi-Fi OK).';
+ $('#multiStatusMsg').className='status-msg status-ok';
+ switchMultiTab('invites');
+};
+$('#multiBackBtn').onclick=()=>{$('#multiPage').style.display='none';$('#menu').style.display='block';};
+$('#startPartyGameBtn').onclick=()=>{$('#multiPage').style.display='none';startAfterServerCheck();};
+
+$('#lobbyChatForm').onsubmit=(e)=>{e.preventDefault();addChatMessage(currentUser||'PLAYER',$('#lobbyChatInput').value);$('#lobbyChatInput').value='';};
+$('#inGameChatForm').onsubmit=(e)=>{e.preventDefault();addChatMessage(currentUser||'PLAYER',$('#inGameChatInput').value);$('#inGameChatInput').value='';};
+function toggleInGameChat(){
+ const box = $('#inGameChatBox');
+ const opening = box.style.display!=='block';
+ box.style.display = opening ? 'block' : 'none';
+ if(opening){document.exitPointerLock?.();renderAllChats();$('#inGameChatInput').focus();}
+}
+$('#inGameChatToggle').onclick=toggleInGameChat;
+$('#inGameChatClose').onclick=()=>{$('#inGameChatBox').style.display='none';};
+
+// ==========================================================
+// BUGS / IDEAS SUBMISSION
+// ==========================================================
+$('#bugsBtn').onclick=()=>{$('#menu').style.display='none';$('#bugsPage').style.display='block';$('#feedbackStatus').textContent='';};
+$('#bugsBackBtn').onclick=()=>{$('#bugsPage').style.display='none';$('#menu').style.display='block';};
+$('#feedbackSubmitBtn').onclick=()=>{
+ const type = $('#feedbackType').value;
+ const text = $('#feedbackText').value.trim();
+ if(!text){$('#feedbackStatus').textContent='Please write a message first.';$('#feedbackStatus').className='status-msg status-err';return;}
+ const list = getFeedback();
+ list.unshift({type, author:currentUser||'GUEST', text, time:new Date().toLocaleString()});
+ setFeedback(list);
+ $('#feedbackText').value='';
+ $('#feedbackStatus').textContent='Sent to Admin Panel! Thank you for the feedback.';
+ $('#feedbackStatus').className='status-msg status-ok';
+};
+
+// ==========================================================
+// UPGRADED ADMIN PANEL
+// ==========================================================
+function switchAdminTab(tab){
+ $('#admTabServer').classList.toggle('active', tab==='server');
+ $('#admTabFeedback').classList.toggle('active', tab==='feedback');
+ $('#admTabBadges').classList.toggle('active', tab==='badges');
+ $('#admTabBans').classList.toggle('active', tab==='bans');
+ $('#admServerSection').style.display = tab==='server'?'block':'none';
+ $('#admFeedbackSection').style.display = tab==='feedback'?'block':'none';
+ $('#admBadgesSection').style.display = tab==='badges'?'block':'none';
+ $('#admBansSection').style.display = tab==='bans'?'block':'none';
+ if(tab==='feedback')renderAdminFeedback();
+ if(tab==='badges')renderAdminBadges();
+ if(tab==='bans')renderAdminBans();
+}
+$('#admTabServer').onclick=()=>switchAdminTab('server');
+$('#admTabFeedback').onclick=()=>switchAdminTab('feedback');
+$('#admTabBadges').onclick=()=>switchAdminTab('badges');
+$('#admTabBans').onclick=()=>switchAdminTab('bans');
+
+function renderAdminFeedback(){
+ const list = getFeedback();
+ const box = $('#admFeedbackList');
+ if(!list.length){box.innerHTML='<p style="font-size:12px;color:#84918a">No bugs or ideas submitted yet.</p>';return;}
+ box.innerHTML = list.map(item=>`
+  <div class="list-row" style="flex-direction:column;align-items:flex-start">
+   <div><span class="${item.type==='BUG'?'tag-bug':'tag-idea'}">${escHtml(item.type)}</span><b>${escHtml(item.author)}</b>${badgeHtml(item.author)} <span style="font-size:10px;color:#84918a">${escHtml(item.time)}</span></div>
+   <div style="margin-top:4px;font-size:12px;color:#dce5df">${escHtml(item.text)}</div>
+  </div>`).join('');
+}
+function renderAdminBadges(){
+ const reqs = getOwnerRequests();
+ const box = $('#admBadgesList');
+ if(!reqs.length){box.innerHTML='<p style="font-size:12px;color:#84918a">No pending owner badge requests.</p>';return;}
+ box.innerHTML = reqs.map(name=>`
+  <div class="list-row">
+   <span><b>${escHtml(name)}</b> requested OWNER BADGE</span>
+   <div>
+    <button class="btn-green" data-badge-accept="${escHtml(name)}" style="margin:0 4px;padding:6px 12px;font-size:11px">ACCEPT</button>
+    <button data-badge-decline="${escHtml(name)}" style="margin:0;padding:6px 12px;font-size:11px">DECLINE</button>
+   </div>
+  </div>`).join('');
+ box.querySelectorAll('[data-badge-accept]').forEach(btn=>btn.onclick=()=>{
+  const n = btn.dataset.badgeAccept;
+  const owners = getOwners();owners.push(n);setOwners(owners);
+  setOwnerRequests(getOwnerRequests().filter(x=>x!==n));
+  updateMenuPlayerBar();renderAdminBadges();renderAllChats();
+ });
+ box.querySelectorAll('[data-badge-decline]').forEach(btn=>btn.onclick=()=>{
+  const n = btn.dataset.badgeDecline;
+  setOwnerRequests(getOwnerRequests().filter(x=>x!==n));
+  renderAdminBadges();
+ });
+}
+function renderAdminBans(){
+ const accounts = getAccounts();
+ const banned = getBanned();
+ const box = $('#admBansList');
+ if(!accounts.length){box.innerHTML='<p style="font-size:12px;color:#84918a">No players have logged in yet.</p>';return;}
+ box.innerHTML = accounts.map(name=>{
+  const isBanned = banned.includes(name);
+  return `<div class="list-row">
+   <span><b>${escHtml(name)}</b>${badgeHtml(name)} ${isBanned?'<span class="tag-bug">BANNED</span>':''}</span>
+   <button class="${isBanned?'btn-green':''}" data-toggle-ban="${escHtml(name)}" style="margin:0;padding:6px 12px;font-size:11px">${isBanned?'UNBAN':'BAN'}</button>
+  </div>`;
+ }).join('');
+ box.querySelectorAll('[data-toggle-ban]').forEach(btn=>btn.onclick=()=>{
+  const n = btn.dataset.toggleBan;
+  const b = getBanned();
+  if(b.includes(n)) setBanned(b.filter(x=>x!==n));
+  else setBanned([...b, n]);
+  renderAdminBans();
+ });
+}
+
+$('#adminBtn').onclick=()=>{
+ if(state.started){state.paused=true;document.exitPointerLock?.();}
+ $('#menu').style.display='none';$('#shop').style.display='none';$('#end').style.display='none';
+ $('#multiPage').style.display='none';$('#bugsPage').style.display='none';
+ $('#adminPage').style.display='block';$('#overlay').style.display='flex';
+ $('#adminLogin').style.display='block';$('#adminActions').style.display='none';
+ $('#adminPassword').value='';$('#adminStatus').textContent='Enter the admin password to continue.';
+};
+$('#adminBackBtn').onclick=()=>{
+ $('#adminPage').style.display='none';$('#menu').style.display='block';$('#overlay').style.display='flex';
+ if(state.started){state.paused=false;$('#overlay').style.display='none';renderer.domElement.requestPointerLock?.();}
+};
+$('#adminUnlock').onclick=async()=>{
+ if(!controlClient){$('#adminStatus').textContent='Online setup not configured.';return;}
+ $('#adminStatus').textContent='Checking password...';
+ try{
+  const {data,error}=await controlClient.rpc('admin_check_password',{p_password:$('#adminPassword').value});
+  if(error)throw error;
+  if(data!==true){$('#adminStatus').textContent='Incorrect password.';return;}
+  adminUnlocked=true;$('#adminLogin').style.display='none';$('#adminActions').style.display='block';
+  $('#adminStatus').textContent='Admin access granted.';
+  switchAdminTab('server');
+  await updateAdminStatus();
+ }catch(err){$('#adminStatus').textContent='Could not verify password or connect to server.';}
+};
+async function updateAdminStatus(){
+ try{const down=await readShutdown();$('#adminStateLabel').textContent=down?'STATUS: GAME IS SHUT DOWN':'STATUS: GAME IS ONLINE';$('#shutdownBtn').disabled=down;$('#turnOnBtn').disabled=!down;}
+ catch(err){$('#adminStateLabel').textContent='SERVER CONNECTION ERROR — CHECK SETUP.';}
+}
+async function setShutdownMode(value){
+ if(!adminUnlocked)return;const password=$('#adminPassword').value;$('#adminStateLabel').textContent='Updating all devices...';
+ try{
+  const {data,error}=await controlClient.rpc('admin_set_shutdown',{p_password:password,p_shutdown:value});
+  if(error)throw error;if(data!==true)throw new Error('Password check failed');
+  await updateAdminStatus();
+  if(value)showShutdownScreen();else{showGameAvailable();$('#adminStateLabel').textContent='STATUS: GAME IS ONLINE';}
+ }catch(err){$('#adminStateLabel').textContent='Could not update server. Check connection and try again.';}
+}
+$('#shutdownBtn').onclick=()=>setShutdownMode(true);
+$('#turnOnBtn').onclick=()=>setShutdownMode(false);
+
+// ==========================================================
+// MENU, SHOP & INPUT BINDINGS
+// ==========================================================
+$('#soloBtn').onclick=async()=>{
+ if(state.started&&state.paused){
+  try{if(await readShutdown()){showShutdownScreen();return;}}catch{}
+  state.paused=false;$('#overlay').style.display='none';$('#menu h2').textContent='NIGHT SHIFT';$('#soloBtn').textContent='SOLO';
+  renderer.domElement.requestPointerLock?.();
+ } else startAfterServerCheck();
+};
+$('#menuShopBtn').onclick=openShop;$('#buyFlash').onclick=()=>buy('flash');$('#buySpeed').onclick=()=>buy('speed');$('#closeShop').onclick=closeShop;
+$('#againBtn').onclick=()=>{$('#end').style.display='none';$('#menu').style.display='block';$('#overlay').style.display='flex';startAfterServerCheck();};
+$('#homeBtn').onclick=()=>{$('#end').style.display='none';$('#menu').style.display='block';$('#overlay').style.display='flex';state.started=false;};
+
+// Inline confirmation (no confirm() popup)
+$('#resetDataBtn').onclick=()=>{$('#resetConfirmBox').style.display='block';};
+$('#resetConfirmNo').onclick=()=>{$('#resetConfirmBox').style.display='none';};
+$('#resetConfirmYes').onclick=()=>{
+ $('#resetConfirmBox').style.display='none';
+ localStorage.removeItem('brentMoney');localStorage.removeItem('brentFlashlight');
+ localStorage.removeItem('brentSpeed');localStorage.removeItem('brentFlashLevel');localStorage.removeItem('brentSpeedLevel');
+ state.money=50;state.flashOwned=false;state.speedOwned=false;state.flashLevel=0;state.speedLevel=0;
+ save();toast('ALL GAME DATA RESET');
+};
+
+document.addEventListener('keydown',e=>{
+ const typing = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+ if(typing) return;
+ if(e.code==='Space')e.preventDefault();
+ keys[e.code]=true;
+ if(e.code==='KeyT'&&!e.repeat&&state.started){toggleInGameChat();return;}
+ if(e.code==='Space'&&!e.repeat)jumpPlayer();
+ if(e.code==='KeyF'&&!e.repeat)toggleFlash();
+ if(e.code==='KeyR'&&!e.repeat)toggleOfficeDoor();
+ if(e.code==='KeyE'&&!e.repeat&&state.started&&!state.cameraMode){
+  if(state.seated){state.seated=false;toast('YOU STOOD UP');}
+  else if(Math.hypot(player.x+1.55,player.z-13.25)<1.15){state.seated=true;player.x=-2.0;player.z=12.85;player.yaw=0;player.pitch=0;toast('SEATED — PRESS E TO STAND UP');}
+  else if(insideOffice()&&Math.abs(player.x)<1.35&&player.z>14&&player.z<16.5){setCameraMode(true);}
+  else if(!insideOffice())toast('CAMERAS CAN ONLY BE USED INSIDE THE SECURITY OFFICE');
+  else toast('E — SIT IN THE CHAIR, OR MOVE TO THE MONITOR');
+ }
+ if(e.code==='KeyB'&&!e.repeat&&state.started&&!state.cameraMode)openShop();
+ if(e.code==='KeyC'&&!e.repeat&&state.started){if(state.cameraMode)setCameraMode(false);else if(insideOffice())setCameraMode(true);else toast('CAMERAS CAN ONLY BE USED INSIDE THE SECURITY OFFICE');}
+ if(state.cameraMode&&/^Digit[1-5]$/.test(e.code)){state.cameraIndex=Number(e.code.slice(-1))-1;updateCameraFeed();}
+ if(e.code==='Escape'&&state.started&&!state.cameraMode){
+  state.paused=!state.paused;
+  if(state.paused){document.exitPointerLock?.();$('#overlay').style.display='flex';$('#menu').style.display='block';$('#menu h2').textContent='PAUSED';$('#soloBtn').textContent='RESUME';}
+  else{$('#overlay').style.display='none';$('#menu h2').textContent='NIGHT SHIFT';$('#soloBtn').textContent='SOLO';renderer.domElement.requestPointerLock?.();}
+ }
+});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&state.started&&!state.paused&&!state.cameraMode){player.yaw-=e.movementX*.0022;player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-e.movementY*.0018));}});
+document.addEventListener('pointerlockchange',()=>{
+ if(state.started&&!state.cameraMode&&!document.pointerLockElement&&!state.paused&&$('#inGameChatBox').style.display!=='block'){
+  state.paused=true;$('#overlay').style.display='flex';$('#menu').style.display='block';$('#menu h2').textContent='PAUSED';$('#soloBtn').textContent='RESUME';
+ }
+});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+updateShop();renderAllChats();refreshServerStatus();
+shutdownPoll=setInterval(refreshServerStatus,5000);
+if(currentUser){$('#loginNameInput').value=currentUser;checkLoginName();}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
